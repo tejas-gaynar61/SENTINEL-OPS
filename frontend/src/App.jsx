@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import {
   ShieldCheck, LayoutDashboard, Boxes, GitBranch, Rocket,
   ShieldAlert, Activity, Settings, Search, Bell, ChevronDown,
-  CheckCircle2, AlertTriangle, Server, Container, Menu, X,
+  Server, Container, Menu, X,
   RefreshCw, Plus, Pencil, Trash2, XCircle
 } from 'lucide-react'
 
@@ -36,6 +36,72 @@ const emptyForm = {
   name: '',
   description: '',
   status: 'Active',
+}
+
+function Sidebar({ mobileOpen, setMobileOpen, active, setActive }) {
+  return (
+    <aside className={`${mobileOpen ? 'flex' : 'hidden'} lg:flex fixed lg:static inset-y-0 left-0 z-50 w-64 flex-col border-r border-slate-800 bg-[#0c1322]`}>
+      <div className="flex h-[76px] items-center gap-3 border-b border-slate-800 px-6">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400/10 text-cyan-400">
+          <ShieldCheck size={25} />
+        </div>
+        <div>
+          <h1 className="text-lg font-bold tracking-[0.12em] text-white">
+            SENTINEL<span className="text-cyan-400">OPS</span>
+          </h1>
+          <p className="text-[9px] tracking-[0.25em] text-slate-500">
+            DEVSECOPS PLATFORM
+          </p>
+        </div>
+        <button onClick={() => setMobileOpen(false)} className="ml-auto text-slate-400 lg:hidden">
+          <X size={20}/>
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto px-4 py-6">
+        {navigation.map(group => (
+          <div key={group.title} className="mb-7">
+            <p className="mb-3 px-3 text-[10px] font-bold tracking-[0.2em] text-slate-600">
+              {group.title}
+            </p>
+            {group.items.map(item => (
+              <button
+                key={item.name}
+                onClick={() => {
+                  setActive(item.name)
+                  setMobileOpen(false)
+                }}
+                className={`mb-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
+                  active === item.name
+                    ? 'bg-cyan-400/10 text-cyan-300'
+                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'
+                }`}
+              >
+                <item.icon size={17}/>
+                {item.name}
+                {active === item.name &&
+                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-cyan-400"/>
+                }
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      <div className="border-t border-slate-800 p-4">
+        <div className="flex items-center gap-3 rounded-lg p-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-700 text-sm font-bold text-cyan-300">
+            AD
+          </div>
+          <div>
+            <p className="text-sm font-medium text-white">Admin User</p>
+            <p className="text-xs text-slate-500">Platform Administrator</p>
+          </div>
+          <Settings size={17} className="ml-auto text-slate-500"/>
+        </div>
+      </div>
+    </aside>
+  )
 }
 
 function App() {
@@ -72,7 +138,36 @@ function App() {
   }
 
   useEffect(() => {
-    loadData()
+    let cancelled = false
+
+    async function initialLoad() {
+      try {
+        const [apps, health] = await Promise.all([
+          getApplications(),
+          getHealth()
+        ])
+
+        if (!cancelled) {
+          setApplications(apps)
+          setBackendOnline(health.status === 'UP')
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message || 'Unable to load platform data')
+          setBackendOnline(false)
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
+    }
+
+    initialLoad()
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   function openCreateForm() {
@@ -143,73 +238,16 @@ function App() {
       .includes(search.toLowerCase())
   )
 
-  const Sidebar = () => (
-    <aside className={`${mobileOpen ? 'flex' : 'hidden'} lg:flex fixed lg:static inset-y-0 left-0 z-50 w-64 flex-col border-r border-slate-800 bg-[#0c1322]`}>
-      <div className="flex h-[76px] items-center gap-3 border-b border-slate-800 px-6">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400/10 text-cyan-400">
-          <ShieldCheck size={25} />
-        </div>
-        <div>
-          <h1 className="text-lg font-bold tracking-[0.12em] text-white">
-            SENTINEL<span className="text-cyan-400">OPS</span>
-          </h1>
-          <p className="text-[9px] tracking-[0.25em] text-slate-500">
-            DEVSECOPS PLATFORM
-          </p>
-        </div>
-        <button onClick={() => setMobileOpen(false)} className="ml-auto text-slate-400 lg:hidden">
-          <X size={20}/>
-        </button>
-      </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-6">
-        {navigation.map(group => (
-          <div key={group.title} className="mb-7">
-            <p className="mb-3 px-3 text-[10px] font-bold tracking-[0.2em] text-slate-600">
-              {group.title}
-            </p>
-            {group.items.map(item => (
-              <button
-                key={item.name}
-                onClick={() => {
-                  setActive(item.name)
-                  setMobileOpen(false)
-                }}
-                className={`mb-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
-                  active === item.name
-                    ? 'bg-cyan-400/10 text-cyan-300'
-                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'
-                }`}
-              >
-                <item.icon size={17}/>
-                {item.name}
-                {active === item.name &&
-                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-cyan-400"/>
-                }
-              </button>
-            ))}
-          </div>
-        ))}
-      </div>
-
-      <div className="border-t border-slate-800 p-4">
-        <div className="flex items-center gap-3 rounded-lg p-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-700 text-sm font-bold text-cyan-300">
-            AD
-          </div>
-          <div>
-            <p className="text-sm font-medium text-white">Admin User</p>
-            <p className="text-xs text-slate-500">Platform Administrator</p>
-          </div>
-          <Settings size={17} className="ml-auto text-slate-500"/>
-        </div>
-      </div>
-    </aside>
-  )
 
   return (
     <div className="flex min-h-screen bg-[#080d18] text-slate-200">
-      <Sidebar />
+      <Sidebar
+        mobileOpen={mobileOpen}
+        setMobileOpen={setMobileOpen}
+        active={active}
+        setActive={setActive}
+      />
 
       {mobileOpen && (
         <div
